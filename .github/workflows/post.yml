@@ -27,10 +27,17 @@ jobs:
           else
             python3 autopost/post.py --window 120
           fi
+      - name: Snapshot the live profile (for the dashboard Home tab)
+        if: always()
+        continue-on-error: true
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: python3 autopost/snapshot.py
       - name: Save posted.log
         if: always()
         run: |
           git config user.name "zart-autopost"
           git config user.email "zart-autopost@users.noreply.github.com"
-          git add autopost/posted.log 2>/dev/null || true
-          git diff --cached --quiet || (git commit -m "log posted" && git push)
+          git add autopost/posted.log autopost/profile.json 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "log posted / profile snapshot" && git pull --rebase -q && git push)
