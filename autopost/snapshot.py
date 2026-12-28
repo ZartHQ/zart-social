@@ -33,7 +33,7 @@ def main():
                                         "follows_count,media_count,profile_picture_url"})
     media, after = [], None
     while len(media) < 60:
-        params = {"fields": "id,media_type,media_url,thumbnail_url,permalink,timestamp,caption",
+        params = {"fields": "id,media_type,media_product_type,is_shared_to_feed,media_url,thumbnail_url,permalink,timestamp,caption",
                   "limit": 30}
         if after:
             params["after"] = after
@@ -51,7 +51,9 @@ def main():
         "permalink": m.get("permalink"),
         "timestamp": m.get("timestamp"),
         "caption": (m.get("caption") or "")[:300],
-    } for m in media]
+    } for m in media
+        # Reels that were never shared to the profile grid don't show there.
+        if not (m.get("media_product_type") == "REELS" and m.get("is_shared_to_feed") is False)]
 
     # What counts as "changed": ids, counts and text, not the expiring image links.
     shape = {k: profile.get(k) for k in ("username", "name", "biography", "website",
