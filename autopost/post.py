@@ -40,9 +40,24 @@ def load_env():
     return env
 
 
+OVERRIDES = os.path.join(HERE, "overrides.json")  # edits made in the ops dashboard
+
+
 def load_feed():
+    """Posts from data.js, with dashboard edits applied.
+
+    overrides.json: {"d29-1": {"day": 30, "time": "09:30", "caption": "...", "skip": true}}
+    day0/time0 keep the original slot, so the media file name never changes.
+    """
     s = open(os.path.join(ROOT, "data.js"), encoding="utf-8").read()
-    return json.loads(s[s.index("{"):s.rindex("}") + 1])
+    feed = json.loads(s[s.index("{"):s.rindex("}") + 1])
+    for p in feed.values():
+        p["day0"], p["time0"] = p["day"], p["time"]
+    if os.path.exists(OVERRIDES):
+        for k, o in json.load(open(OVERRIDES, encoding="utf-8")).items():
+            if k in feed:
+                feed[k].update({x: o[x] for x in ("day", "time", "caption", "skip") if x in o})
+    return feed
 
 
 def when(p):
@@ -52,7 +67,7 @@ def when(p):
 
 
 def media_file(p):
-    w = when(p)
+    w = when({"day": p.get("day0", p["day"]), "time": p.get("time0", p["time"])})
     ext = "mp4" if p.get("style") in VIDEO_STYLES else "png"
     folder = w.strftime("%Y-%m-%d")
     name = f"zart-{w.day}{w.strftime('%b').lower()}-{w.strftime('%H-%M')}.{ext}"
@@ -132,7 +147,7 @@ def main():
     env, feed, done = load_env(), load_feed(), posted_keys()
     now = dt.datetime.now(LAGOS)
     order = sorted(feed, key=lambda k: when(feed[k]))
-    live = [k for k in order if feed[k].get("status") != "reserve"]
+    live = [k for k in order if feed[k].get("status") != "reserve" and not feed[k].get("skip")]
 
     if a.key:
         picks = [a.key] if a.key in feed else sys.exit(f"no post {a.key}")
