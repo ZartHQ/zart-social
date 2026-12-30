@@ -55,6 +55,13 @@ def main():
         # Reels that were never shared to the profile grid don't show there.
         if not (m.get("media_product_type") == "REELS" and m.get("is_shared_to_feed") is False)]
 
+    # Pinned posts sit first on the live profile (Instagram's API doesn't say which).
+    pin_file = os.path.join(HERE, "pinned.json")
+    pins = json.load(open(pin_file, encoding="utf-8")).get("ids", []) if os.path.exists(pin_file) else []
+    for p in posts:
+        p["pinned"] = p["id"] in pins
+    posts.sort(key=lambda p: pins.index(p["id"]) if p["id"] in pins else len(pins))
+
     # What counts as "changed": ids, counts and text, not the expiring image links.
     shape = {k: profile.get(k) for k in ("username", "name", "biography", "website",
                                          "followers_count", "follows_count", "media_count")}
